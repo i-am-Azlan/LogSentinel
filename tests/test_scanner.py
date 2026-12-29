@@ -1,10 +1,13 @@
 """Unit tests for file and recursive directory scanning."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
-from logsentinel.scanner import normalize_rel_path, scan_target
+from logsentinel.scanner import is_junction_path, normalize_rel_path, scan_target
 
 
 class TestScanner(unittest.TestCase):
@@ -48,6 +51,14 @@ class TestScanner(unittest.TestCase):
         result = scan_target(self.tmp_dir, follow_symlinks=False)
         self.assertEqual([p.name for p in result.files], ["real.log"])
         self.assertEqual([p.name for p in result.skipped_symlinks], ["link.log"])
+
+    def test_junction_detected_without_os_path_isjunction(self) -> None:
+        """Covers the Python 3.10/3.11 fallback on every platform."""
+        junction = SimpleNamespace(st_reparse_tag=0xA0000003)
+        with mock.patch.object(os.path, "isjunction", None, create=True):
+            self.assertFalse(is_junction_path(self.tmp_dir))
+            with mock.patch("logsentinel.scanner.os.lstat", return_value=junction):
+                self.assertTrue(is_junction_path(self.tmp_dir))
 
     def test_nonexistent_target_raises(self) -> None:
         with self.assertRaises(FileNotFoundError):

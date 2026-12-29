@@ -51,10 +51,14 @@ class TestDirectorySymlinkDefects(unittest.TestCase):
         self._tmp.cleanup()
 
     def _mock_link_at(self, link_target: Path):
-        resolved_link = os.path.normcase(os.path.abspath(str(link_target)))
+        # realpath expands Windows 8.3 names (RUNNER~1), which production code also does.
+        def canonical(p: Path) -> str:
+            return os.path.normcase(os.path.realpath(str(p)))
+
+        resolved_link = canonical(link_target)
         return mock.patch(
             "logsentinel.integrity.is_link_or_junction",
-            side_effect=lambda p: os.path.normcase(os.path.abspath(str(p))) == resolved_link,
+            side_effect=lambda p: canonical(p) == resolved_link,
         )
 
     def test_root_check_marks_descendants_of_replaced_dir_as_error(self) -> None:

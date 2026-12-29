@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -88,7 +89,8 @@ class TestCLI(unittest.TestCase):
 
     def test_update_requires_confirmation_in_noninteractive_mode(self) -> None:
         _run_cli(self._base_args() + ["init", str(self.logs)])
-        code, _, err = _run_cli(self._base_args() + ["update", str(self.logs / "auth.log")])
+        with mock.patch("sys.stdin", io.StringIO()):
+            code, _, err = _run_cli(self._base_args() + ["update", str(self.logs / "auth.log")])
         self.assertEqual(code, EXIT_ERROR)
         self.assertIn("--yes", err)
 

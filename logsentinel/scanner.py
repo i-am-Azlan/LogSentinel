@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Iterable
@@ -41,12 +42,15 @@ def _norm_abs(path: Path) -> str:
 def is_junction_path(path: Path) -> bool:
     """Return True if `path` is a Windows NTFS junction (reparse point)."""
     fn = getattr(os.path, "isjunction", None)
-    if fn is None:
-        return False
     try:
-        return bool(fn(path))
-    except OSError:
+        if fn is not None:
+            return bool(fn(path))
+        # Python < 3.12 has no os.path.isjunction: read the reparse tag directly.
+        st = os.lstat(path)
+    except (OSError, ValueError):
         return False
+    mount_point = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
+    return getattr(st, "st_reparse_tag", 0) == mount_point
 
 
 def is_link_or_junction(path: Path) -> bool:
