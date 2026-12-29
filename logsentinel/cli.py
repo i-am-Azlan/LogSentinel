@@ -107,7 +107,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_check.add_argument(
         "--detect-rotation",
         action="store_true",
-        help="Detect rotated log files using header fingerprint matching.",
+        help="Verify rotated files using the full baseline-prefix SHA-256 hash.",
     )
     p_check.add_argument(
         "--follow-symlinks",
@@ -187,7 +187,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_watch.add_argument(
         "--detect-rotation",
         action="store_true",
-        help="Detect rotated log files using header fingerprint matching.",
+        help="Verify rotated files using the full baseline-prefix SHA-256 hash.",
     )
     p_watch.add_argument(
         "--follow-symlinks",

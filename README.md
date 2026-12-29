@@ -105,7 +105,7 @@ Use your OS scheduler to run `logsentinel check` automatically:
 
 - **Linux (`cron`)**:
   ```cron
-  0 * * * * /usr/local/bin/logsentinel check /var/log --append-aware --detect-rotation --json >> /var/log/logsentinel-report.jsonl
+  0 * * * * /usr/local/bin/logsentinel check /var/log --append-aware --detect-rotation --json > /var/log/logsentinel-report.json
   ```
 - **Windows (Task Scheduler)**:
   Create a scheduled task executing `logsentinel.exe check C:\logs --append-aware --detect-rotation --json`.
