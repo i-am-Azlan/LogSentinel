@@ -62,7 +62,7 @@ class TestBaseline(unittest.TestCase):
 
         versioned_key = paths.key_path_for(saved["key_id"])
         self.assertTrue(versioned_key.is_file())
-        self.assertEqual(versioned_key.parent, secret_path.parent)
+        self.assertEqual(versioned_key.parent, secret_path.resolve().parent)
         self.assertFalse((self.state_dir / "secret.key").exists())
         self.assertEqual(store.load()["entries"]["a.log"]["sha256"], "aaa")
 

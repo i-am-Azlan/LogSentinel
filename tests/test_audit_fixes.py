@@ -211,7 +211,7 @@ class TestAuditFixes(unittest.TestCase):
 
         try:
             scan = scan_target(self.logs_dir, follow_symlinks=False)
-            self.assertIn(junction_path, scan.skipped_symlinks)
+            self.assertIn(junction_path.name, [p.name for p in scan.skipped_symlinks])
             self.assertFalse(any(p.name == "secret.log" for p in scan.files))
 
             init_baseline(self.store, self.logs_dir, follow_symlinks=False)

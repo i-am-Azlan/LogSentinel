@@ -170,17 +170,53 @@ def _build_entries(
     return entries, errors
 
 
+def _expand_windows_short_path(path: Path) -> Path:
+    """Expand Windows 8.3 short path segments (e.g., RUNNER~1) without following links."""
+    if os.name != "nt":
+        return path
+    try:
+        import ctypes
+
+        get_long = ctypes.windll.kernel32.GetLongPathNameW
+        get_long.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+        get_long.restype = ctypes.c_uint32
+    except (AttributeError, OSError):
+        return path
+
+    tail_parts: list[str] = []
+    cur = path
+    while True:
+        raw = str(cur)
+        size = get_long(raw, None, 0)
+        if size > 0:
+            buf = ctypes.create_unicode_buffer(size)
+            written = get_long(raw, buf, size)
+            if written > 0:
+                base = Path(buf.value)
+                return base.joinpath(*reversed(tail_parts)) if tail_parts else base
+        parent = cur.parent
+        if parent == cur:
+            return path
+        tail_parts.append(cur.name)
+        cur = parent
+
+
+def _abs_lexical(path: Path) -> Path:
+    """Return an absolute lexical path with Windows 8.3 segments expanded."""
+    return _expand_windows_short_path(Path(os.path.abspath(str(path))))
+
+
 def _lexical_rel_parts(target: Path, root: Path) -> tuple[Path, tuple[str, ...]] | None:
     """Return `(resolved_root, rel_parts)` if `target` is lexically within `root`.
 
     Never follows symlinks/junctions at or below `root`.
     """
     resolved_root = Path(root).resolve(strict=False)
-    abs_target = Path(os.path.abspath(str(target)))
+    abs_target = _abs_lexical(target)
 
     # Match against resolved_root first, then raw abspath(root) in case root had aliases
     candidates = [resolved_root]
-    abs_root = Path(os.path.abspath(str(root)))
+    abs_root = _abs_lexical(root)
     if abs_root != resolved_root:
         candidates.append(abs_root)
 
@@ -240,9 +276,9 @@ def _find_link_ancestor(
     from `root` down to `target` is a symlink/junction (or if `target` is
     lexically outside `root`).
     """
-    abs_root = Path(os.path.abspath(str(root)))
+    abs_root = _abs_lexical(root)
     if is_link_or_junction(abs_root):
-        abs_target = Path(os.path.abspath(str(target)))
+        abs_target = _abs_lexical(target)
         rel: Path | None = None
         try:
             rel = abs_target.relative_to(abs_root)
