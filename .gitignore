@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# LogSentinel local state
+.logsentinel/
+
+# Virtual environments
+.venv/
+venv/

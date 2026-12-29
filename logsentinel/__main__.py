@@ -1,0 +1,8 @@
+"""Allow running LogSentinel with `python -m logsentinel`."""
+
+import sys
+
+from .cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
